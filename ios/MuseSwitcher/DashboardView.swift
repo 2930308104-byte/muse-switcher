@@ -48,7 +48,7 @@ struct DashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
                 if let update = updateChecker.availableUpdate {
                     updateBanner(update)
                         .padding(.horizontal, 16)
@@ -80,12 +80,16 @@ struct DashboardView: View {
                 autoApproveSection
                     .padding(.horizontal, 16)
             }
-            .padding(.top, 8)
+            .padding(.top, 4)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(uiColor: .systemGroupedBackground))
+        // Fullscreen: the grouped background must paint edge to edge,
+        // under the Dynamic Island / home indicator, not stop at the
+        // safe area and leave black bars.
+        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         .navigationTitle(tr("Muse Switcher"))
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -230,6 +234,7 @@ struct DashboardView: View {
                 .overlay(Color.white.opacity(0.25))
 
             if let best = bestQuota {
+                VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     Image(systemName: "bolt.fill")
                         .font(.subheadline.weight(.bold))
@@ -254,6 +259,11 @@ struct DashboardView: View {
                     .background(Capsule().fill(Color.white))
                     .buttonStyle(.plain)
                 }
+                // Quota bar under the best account, so the hero card
+                // shows the remaining quota at a glance.
+                QuotaBar(remainingPercent: best.remaining, height: 6)
+                    .background(Capsule().fill(Color.white.opacity(0.25)))
+                }
             } else {
                 Label(tr("Open an account and its quota will show up here."), systemImage: "gauge")
                     .font(.subheadline)
@@ -261,7 +271,7 @@ struct DashboardView: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(20)
+        .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppTheme.heroGradient)
         .overlay(alignment: .topTrailing) {
@@ -279,7 +289,7 @@ struct DashboardView: View {
                 .accessibilityHidden(true)
         }
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius, style: .continuous))
-        .shadow(color: Color.indigo.opacity(0.3), radius: 12, x: 0, y: 6)
+        .shadow(color: Color.indigo.opacity(0.35), radius: 16, x: 0, y: 8)
     }
 
     private var refreshButton: some View {
