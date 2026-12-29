@@ -33,6 +33,7 @@ struct DashboardView: View {
     @State private var accountSearch = ""
     @AppStorage(Lang.preferenceKey) private var appLanguage = "auto"
     @State private var showHelp = false
+    @State private var showSideMenu = false
 
     /// Accounts matching the dashboard search field (name or email,
     /// case-insensitive). Display only: order and data are untouched,
@@ -60,25 +61,13 @@ struct DashboardView: View {
                     summaryCard
                         .padding(.horizontal, 16)
                 }
-                // Fixed dashboard order: summary, Check for updates,
-                // Group Chats, search, swipeable account cards,
-                // Backup, then Auto-approve. The feature sections are
-                // static full-width cards; only account cards swipe.
-                updatesSection
-                    .padding(.horizontal, 16)
-                teamChatsCard
-                    .padding(.horizontal, 16)
-                groupChatsCard
-                    .padding(.horizontal, 16)
-                languageHelpCard
-                    .padding(.horizontal, 16)
+                // Dashboard order: summary, then search + swipeable
+                // account cards. Updates, Team/Group chats, Language,
+                // Help, Backup and Auto-approve now live in the side
+                // menu (hamburger button, top left).
                 if !store.accounts.isEmpty {
                     accountsSection
                 }
-                backupSection
-                    .padding(.horizontal, 16)
-                autoApproveSection
-                    .padding(.horizontal, 16)
             }
             .padding(.top, 4)
             .padding(.bottom, 32)
@@ -90,8 +79,23 @@ struct DashboardView: View {
         // under the Dynamic Island / home indicator, not stop at the
         // safe area and leave black bars.
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+        .overlay(alignment: .leading) {
+            if showSideMenu {
+                sideMenuOverlay
+            }
+        }
         .navigationTitle(tr("Muse Switcher"))
         .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        showSideMenu.toggle()
+                    }
+                } label: {
+                    Label(tr("Menu"), systemImage: "line.3.horizontal")
+                }
+                .accessibilityLabel(tr("Menu"))
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     onAddAccount()
@@ -167,6 +171,74 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: - Side menu
+
+    /// The side drawer (hamburger, top left). Secondary functions live
+    /// here now — Updates, Team Chat, Group Chats, Language, Help,
+    /// Backup and Auto-approve — so the dashboard itself only shows
+    /// the summary card and the account list. The sections are the
+    /// same views as before, just rendered inside the drawer, so
+    /// every action still works exactly as it did on the dashboard.
+    private var sideMenuOverlay: some View {
+        ZStack(alignment: .leading) {
+            Color.black.opacity(0.35)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        showSideMenu = false
+                    }
+                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "square.grid.2x2.fill")
+                            .font(.title3)
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.heroGradient))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(tr("Muse Switcher"))
+                                .font(.headline)
+                            Text("v\(updateChecker.currentVersion ?? "—")")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                showSideMenu = false
+                            }
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.secondary)
+                        }
+                        .accessibilityLabel(tr("Close"))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    updatesSection
+                        .padding(.horizontal, 16)
+                    teamChatsCard
+                        .padding(.horizontal, 16)
+                    groupChatsCard
+                        .padding(.horizontal, 16)
+                    languageHelpCard
+                        .padding(.horizontal, 16)
+                    backupSection
+                        .padding(.horizontal, 16)
+                    autoApproveSection
+                        .padding(.horizontal, 16)
+                }
+                .padding(.bottom, 32)
+            }
+            .frame(width: 320, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(uiColor: .systemBackground))
+            .shadow(color: .black.opacity(0.25), radius: 16, x: 8, y: 0)
+        }
+        .transition(.move(edge: .leading))
+    }
+
     // MARK: - Update banner
 
     /// Shown only when the latest GitHub release is newer than this
@@ -183,10 +255,10 @@ struct DashboardView: View {
                     .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(AppTheme.heroGradient))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Update v\(update.version) available")
+                    Text(L("Update v\(update.version) available", "Pembaruan v\(update.version) tersedia", "有更新 v\(update.version) 可用"))
                         .font(.headline)
                         .foregroundStyle(.primary)
-                    Text("You have v\(updateChecker.currentVersion ?? "—"). On iOS the new version still installs via Sideloadly, AltStore or Xcode.")
+                    Text(L("You have v\(updateChecker.currentVersion ?? "—"). On iOS the new version still installs via Sideloadly, AltStore or Xcode.", "Kamu memakai v\(updateChecker.currentVersion ?? "—"). Di iOS, versi baru tetap dipasang lewat Sideloadly, AltStore, atau Xcode.", "你现在是 v\(updateChecker.currentVersion ?? "—")。在 iOS 上新版仍需通过 Sideloadly、AltStore 或 Xcode 安装。"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
@@ -244,7 +316,7 @@ struct DashboardView: View {
                         Text(tr("Most quota left"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.white.opacity(0.85))
-                        Text("\(best.account.name) — \(best.remaining)% left")
+                        Text("\(best.account.name) — " + L("\(best.remaining)% left", "\(best.remaining)% tersisa", "\(best.remaining)% 剩余"))
                             .font(.headline)
                             .lineLimit(1)
                     }
@@ -319,13 +391,15 @@ struct DashboardView: View {
     }
 
     private var accountCountText: String {
-        store.accounts.count == 1 ? "1 account" : "\(store.accounts.count) accounts"
+        store.accounts.count == 1
+            ? L("1 account", "1 akun", "1 个账号")
+            : L("\(store.accounts.count) accounts", "\(store.accounts.count) akun", "\(store.accounts.count) 个账号")
     }
 
     private var summarySubtitle: String {
         let loggedIn = store.accounts.filter { $0.isLoggedIn }.count
         let checked = store.accounts.filter { quota.snapshots[$0.id] != nil }.count
-        return "\(loggedIn) logged in · \(checked) quota checked"
+        return L("\(loggedIn) logged in · \(checked) quota checked", "\(loggedIn) login · \(checked) kuota diperiksa", "\(loggedIn) 个已登录 · \(checked) 个已查额度")
     }
 
     /// The account with the most plan quota left, among checked accounts
@@ -358,6 +432,7 @@ struct DashboardView: View {
     private var teamChatsCard: some View {
         Button {
             groupChatsSection = .teams
+            showSideMenu = false
             showGroupChats = true
         } label: {
             HStack(spacing: 14) {
@@ -372,8 +447,8 @@ struct DashboardView: View {
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text(teamCount == 0
-                         ? "One Room per team, an orchestrator, and a shared task board."
-                         : "\(teamCount) \(teamCount == 1 ? "team" : "teams") · \(openTaskCount) open \(openTaskCount == 1 ? "task" : "tasks")")
+                         ? tr("One Room per team, an orchestrator, and a shared task board.")
+                         : L("\(teamCount) \(teamCount == 1 ? "team" : "teams") · \(openTaskCount) open \(openTaskCount == 1 ? "task" : "tasks")", "\(teamCount) tim · \(openTaskCount) tugas terbuka", "\(teamCount) 个团队 · \(openTaskCount) 个未完成任务"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
@@ -426,6 +501,7 @@ struct DashboardView: View {
     private var groupChatsCard: some View {
         Button {
             groupChatsSection = .groups
+            showSideMenu = false
             showGroupChats = true
         } label: {
             HStack(spacing: 14) {
@@ -489,6 +565,7 @@ struct DashboardView: View {
             .pickerStyle(.segmented)
             .frame(minHeight: 44)
             Button {
+                showSideMenu = false
                 showHelp = true
             } label: {
                 Label(tr("Help"), systemImage: "questionmark.circle")
@@ -551,9 +628,9 @@ struct DashboardView: View {
 
             if filteredAccounts.isEmpty {
                 VStack(spacing: 6) {
-                    Text("No accounts match \"\(accountSearch)\"")
+                    Text(L("No accounts match \"\(accountSearch)\"", "Tidak ada akun yang cocok dengan \"\(accountSearch)\"", "没有账号匹配“\(accountSearch)”"))
                         .font(.subheadline.weight(.semibold))
-                    Text("Try a different name or email, or clear the search to see all \(store.accounts.count) accounts.")
+                    Text(L("Try a different name or email, or clear the search to see all \(store.accounts.count) accounts.", "Coba nama atau email lain, atau bersihkan pencarian untuk melihat semua \(store.accounts.count) akun.", "换个名字或邮箱试试，或者清空搜索查看全部 \(store.accounts.count) 个账号。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -609,7 +686,7 @@ struct DashboardView: View {
                             .font(.headline)
                             .foregroundStyle(.primary)
                             .lineLimit(1)
-                        Text(account.email ?? (account.isLoggedIn ? "Logged in" : "Not logged in"))
+                        Text(account.email ?? (account.isLoggedIn ? tr("Logged in") : tr("Not logged in")))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -625,8 +702,8 @@ struct DashboardView: View {
                                         ? Color.indigo.opacity(0.12)
                                         : Color(uiColor: .secondarySystemFill)))
                                 .accessibilityLabel(proxy.enabled
-                                    ? "Dedicated proxy on, \(proxy.type.label), \(proxy.host) port \(proxy.port)"
-                                    : "Proxy configured but off")
+                                    ? L("Dedicated proxy on, \(proxy.type.label), \(proxy.host) port \(proxy.port)", "Proxy khusus aktif, \(proxy.type.label), \(proxy.host) port \(proxy.port)", "专用代理已开启，\(proxy.type.label)，\(proxy.host) 端口 \(proxy.port)")
+                                    : L("Proxy configured but off", "Proxy sudah dikonfigurasi tapi mati", "代理已配置但未开启"))
                         }
                     }
                     Spacer(minLength: 8)
@@ -641,7 +718,7 @@ struct DashboardView: View {
                 }
 
                 if account.autoApprove {
-                    Label("Auto-approve \(account.autoApproveModeLabel) — tool Allow buttons are clicked automatically", systemImage: "checkmark.shield.fill")
+                    Label(L("Auto-approve \(account.autoApproveModeLabel) — tool Allow buttons are clicked automatically", "Auto-approve \(account.autoApproveModeLabel) — tombol Allow tool diklik otomatis", "自动批准\(account.autoApproveModeLabel)——工具的“允许”按钮会自动点击"), systemImage: "checkmark.shield.fill")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.orange)
                 }
@@ -682,7 +759,7 @@ struct DashboardView: View {
                 Button {
                     store.setAutoApprove(id: account.id, enabled: false)
                 } label: {
-                    Label("Turn off auto-approve (\(account.autoApproveModeLabel))", systemImage: "checkmark.shield")
+                    Label(L("Turn off auto-approve (\(account.autoApproveModeLabel))", "Matikan auto-approve (\(account.autoApproveModeLabel))", "关闭自动批准（\(account.autoApproveModeLabel)）"), systemImage: "checkmark.shield")
                 }
                 Button {
                     pendingAutoApprove = account
@@ -726,7 +803,7 @@ struct DashboardView: View {
                         remainingPercent: snapshot.displayExtraRemainingPercent
                     )
                 }
-                Label("Checked \(AppTheme.relativeText(for: snapshot.checkedAt))", systemImage: "clock")
+                Label(L("Checked \(AppTheme.relativeText(for: snapshot.checkedAt))", "Diperiksa \(AppTheme.relativeText(for: snapshot.checkedAt))", "检查于 \(AppTheme.relativeText(for: snapshot.checkedAt))"), systemImage: "clock")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -750,7 +827,7 @@ struct DashboardView: View {
 
     private func lastOpenedText(_ account: MuseAccount) -> String {
         guard let date = account.lastOpenedAt else { return "" }
-        return " · last opened " + AppTheme.relativeText(for: date)
+        return L(" · last opened ", " · terakhir dibuka ", " · 上次打开 ") + AppTheme.relativeText(for: date)
     }
 
     // MARK: - Empty state
@@ -869,7 +946,7 @@ struct DashboardView: View {
                             .frame(width: 36, height: 36)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.green))
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(updateChecker.isChecking ? "Checking for updates…" : "Check for updates")
+                            Text(updateChecker.isChecking ? tr("Checking for updates…") : tr("Check for updates"))
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
                             Text("Muse Switcher v\(updateChecker.currentVersion ?? "—")")
@@ -918,8 +995,8 @@ struct DashboardView: View {
 
             VStack(spacing: 0) {
                 backupRow(
-                    title: "Export all cookies",
-                    subtitle: "Plain cookies backup (JSON)",
+                    title: tr("Export all cookies"),
+                    subtitle: tr("Plain cookies backup (JSON)"),
                     systemImage: "square.and.arrow.up",
                     tint: .blue
                 ) {
@@ -928,8 +1005,8 @@ struct DashboardView: View {
                 Divider()
                     .padding(.leading, 48)
                 backupRow(
-                    title: "Import backup",
-                    subtitle: "Same format as the Mac app",
+                    title: tr("Import backup"),
+                    subtitle: tr("Same format as the Mac app"),
                     systemImage: "square.and.arrow.down",
                     tint: .indigo
                 ) {
@@ -983,7 +1060,7 @@ struct DashboardView: View {
             try data.write(to: url)
             activeSheet = .share(url)
         } catch {
-            alertMessage = "Could not write the backup file."
+            alertMessage = tr("Could not write the backup file.")
             showAlert = true
         }
     }
@@ -993,19 +1070,19 @@ struct DashboardView: View {
         case .success(let urls):
             guard let url = urls.first else { return }
             guard url.startAccessingSecurityScopedResource() else {
-                alertMessage = "Could not access the selected file."
+                alertMessage = tr("Could not access the selected file.")
                 showAlert = true
                 return
             }
             defer { url.stopAccessingSecurityScopedResource() }
             guard let data = try? Data(contentsOf: url) else {
-                alertMessage = "Could not read the selected file."
+                alertMessage = tr("Could not read the selected file.")
                 showAlert = true
                 return
             }
             let imported = CookieSync.importData(data, existing: store.accounts)
             guard !imported.added.isEmpty || imported.skipped > 0 else {
-                alertMessage = "This file does not look like a Muse Switcher backup."
+                alertMessage = tr("This file does not look like a Muse Switcher backup.")
                 showAlert = true
                 return
             }
@@ -1013,10 +1090,10 @@ struct DashboardView: View {
                 store.addAccount(name: account.name, email: account.email, cookies: account.cookies)
             }
             let totalCookies = imported.added.reduce(0) { $0 + $1.cookieCount }
-            alertMessage = "Imported \(imported.added.count) account(s) with \(totalCookies) cookies, skipped \(imported.skipped) duplicate(s)."
+            alertMessage = L("Imported \(imported.added.count) account(s) with \(totalCookies) cookies, skipped \(imported.skipped) duplicate(s).", "Mengimpor \(imported.added.count) akun dengan \(totalCookies) cookie, melewati \(imported.skipped) duplikat.", "导入了 \(imported.added.count) 个账号，共 \(totalCookies) 个 Cookie，跳过 \(imported.skipped) 个重复。")
             showAlert = true
         case .failure:
-            alertMessage = "Could not read the selected file."
+            alertMessage = tr("Could not read the selected file.")
             showAlert = true
         }
     }
@@ -1108,23 +1185,23 @@ struct ManageAccountsView: View {
                     accountList
                 }
             }
-            .navigationTitle(isSelecting ? "Select accounts" : "Manage accounts")
+            .navigationTitle(isSelecting ? tr("Select accounts") : tr("Manage accounts"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     if isSelecting {
-                        Button(allSelected ? "Deselect All" : "Select All") {
+                        Button(allSelected ? tr("Deselect All") : tr("Select All")) {
                             toggleSelectAll()
                         }
                         .disabled(store.accounts.isEmpty)
                     } else if !store.accounts.isEmpty {
-                        Button(isEditing ? "Done" : "Edit") {
+                        Button(isEditing ? tr("Done") : tr("Edit")) {
                             withAnimation {
                                 editMode = isEditing ? .inactive : .active
                             }
                         }
                         .font(.body.weight(isEditing ? .semibold : .regular))
-                        .accessibilityHint(isEditing ? "Stops reordering" : "Shows drag handles to reorder accounts")
+                        .accessibilityHint(isEditing ? tr("Stops reordering") : tr("Shows drag handles to reorder accounts"))
                     }
                 }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -1205,9 +1282,9 @@ struct ManageAccountsView: View {
 
     private var footerText: String {
         if isSelecting {
-            return "Tap accounts to select them, then Delete. Select All picks every account in this list."
+            return tr("Tap accounts to select them, then Delete. Select All picks every account in this list.")
         }
-        return "Tap Edit, then drag the handles to change the order accounts appear in on the dashboard and in the switcher. Tap Select to delete several accounts at once."
+        return tr("Tap Edit, then drag the handles to change the order accounts appear in on the dashboard and in the switcher. Tap Select to delete several accounts at once.")
     }
 
     private var emptyState: some View {
@@ -1300,11 +1377,11 @@ struct ManageAccountsView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if account.autoApprove {
-                Text("Auto-approve \(account.autoApproveModeLabel)")
+                Text(L("Auto-approve \(account.autoApproveModeLabel)", "Auto-approve \(account.autoApproveModeLabel)", "自动批准\(account.autoApproveModeLabel)"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.orange)
             }
-            Text("\(account.cookieCount) cookies")
+            Text(L("\(account.cookieCount) cookies", "\(account.cookieCount) cookie", "\(account.cookieCount) 个 Cookie"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if let proxy = account.proxy {
@@ -1317,7 +1394,7 @@ struct ManageAccountsView: View {
     }
 
     private func subtitle(for account: MuseAccount) -> String {
-        account.email ?? (account.isLoggedIn ? "Logged in" : "Not logged in")
+        account.email ?? (account.isLoggedIn ? tr("Logged in") : tr("Not logged in"))
     }
 
     // MARK: - Select mode

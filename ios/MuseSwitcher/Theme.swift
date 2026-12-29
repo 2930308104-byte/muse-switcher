@@ -180,7 +180,7 @@ struct QuotaMeter: View {
                     .foregroundStyle(.primary)
                 Spacer(minLength: 8)
                 if let remaining = remainingPercent {
-                    Text("\(remaining)% left")
+                    Text(L("\(remaining)% left", "\(remaining)% tersisa", "\(remaining)% 剩余"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(AppTheme.quotaColor(remainingPercent: remaining))
                         .monospacedDigit()
@@ -230,7 +230,7 @@ struct QuotaMiniReadout: View {
         if let snapshot = snapshot {
             if let remaining = snapshot.displayPlanRemainingPercent {
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text("\(remaining)% left")
+                    Text(L("\(remaining)% left", "\(remaining)% tersisa", "\(remaining)% 剩余"))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(AppTheme.quotaColor(remainingPercent: remaining))
                         .monospacedDigit()

@@ -127,7 +127,7 @@ struct ContentView: View {
         // the back button, and the switch pill underneath.
         .overlay(alignment: .top) {
             if keepAwake && scenePhase == .active {
-                Text(tr("☀️ Keep-awake on — screen stays on for auto-approve"))
+                Text(tr("Keep-awake on — screen stays on for auto-approve"))
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -266,7 +266,7 @@ struct ContentView: View {
                 .id(id)
         } else if store.account(id: id) != nil {
             // Path arrived before the web view was prepared; prepare it now.
-            ProgressView("Opening account…")
+            ProgressView(tr("Opening account…"))
                 .onAppear { applySelection(.account(id)) }
         } else {
             // The account was deleted while its screen was on the stack.
@@ -457,8 +457,8 @@ struct AccountScreenView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Switch account, currently \(account.name)")
-        .accessibilityHint(quotaPillText ?? "Quota not checked yet")
+        .accessibilityLabel(L("Switch account, currently \(account.name)", "Ganti akun, saat ini \(account.name)", "切换账号，当前是\(account.name)"))
+        .accessibilityHint(quotaPillText ?? tr("Quota not checked yet"))
     }
 
     private var quotaPillText: String? {

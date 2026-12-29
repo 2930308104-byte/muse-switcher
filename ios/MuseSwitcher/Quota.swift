@@ -590,12 +590,17 @@ private struct ReadResult: Decodable {
             checkedAt = Date(timeIntervalSince1970: at / 1000)
             if checkedAt > now.addingTimeInterval(60) { checkedAt = now }
         }
+        // The page reports English plan names ("Free plan", "Paid
+        // plan", "Base quota", "Additional tokens"); translate them
+        // through the app language so the quota cards are Chinese
+        // too when the app language is Chinese.
+        let localizedLabel = tr(planLabel)
         return QuotaSnapshot(
-            planLabel: planLabel,
-            planValue: detail.planValue ?? planLabel,
+            planLabel: localizedLabel,
+            planValue: detail.planValue == planLabel ? localizedLabel : (detail.planValue ?? localizedLabel),
             planSubtext: detail.planSubtext,
             planUsedPercent: detail.planUsedPercent,
-            extraLabel: detail.extraLabel,
+            extraLabel: detail.extraLabel.map { tr($0) },
             extraValue: detail.extraValue,
             extraSubtext: detail.extraSubtext,
             extraUsedPercent: detail.extraUsedPercent,
