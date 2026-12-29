@@ -1,0 +1,16 @@
+workflows:
+  ios-unsigned:
+    name: iOS unsigned
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build unsigned iOS app
+        script: |
+          set -e
+          xcodebuild -project ios/MuseSwitcher.xcodeproj -scheme MuseSwitcher -destination 'generic/platform=iOS' -configuration Release build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CONFIGURATION_BUILD_DIR="$PWD/build"
+          mkdir -p Payload
+          cp -R build/MuseSwitcher.app Payload/
+          zip -r MuseSwitcher-unsigned.ipa Payload
+    artifacts:
+      - MuseSwitcher-unsigned.ipa
